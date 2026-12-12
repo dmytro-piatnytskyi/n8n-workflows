@@ -1,0 +1,143 @@
+{
+  "name": "Мотор+ Нагадування",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "aac72db9-be1e-44f8-820c-191fc32d1eab",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_CALENDAR_ID@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Мотор+ Записи"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $now.setZone('Europe/Kyiv').plus({ days: 1 }).startOf('day').toISO() }}",
+        "timeMax": "={{ $now.setZone('Europe/Kyiv').plus({ days: 1 }).endOf('day').toISO() }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "f337b578-fe14-4bea-a8c6-80ee03b98dde",
+      "name": "Get many events",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "iczoWc6Kwrdqm7iZ",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\n\nfor (const item of $input.all()) {\n  const e = item.json;\n  const match = (e.description || '').match(/chat_id:\\s*(-?\\d+)/);\n  if (!match || !e.start || !e.start.dateTime) continue;\n\n  const start = DateTime.fromISO(e.start.dateTime).setZone('Europe/Kyiv');\n  const service = (e.summary || '').split(' — ')[0];\n\n  const text =\n    `⏰ Нагадування від «Мотор+»\\n\\n` +\n    `Завтра, ${start.setLocale('uk').toFormat('d MMMM')}, о ${start.toFormat('HH:mm')} чекаємо вас на: ${service}.\\n\\n` +\n    `📍 м. Харків, вул. Автомобільна, 15\\n\\n` +\n    `Якщо потрібно перенести чи скасувати візит — просто напишіть сюди.`;\n\n  out.push({ json: { chat_id: match[1], text } });\n}\n\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "4286758b-6d88-4663-b817-58a59895f651",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "f88d6881-9708-42aa-950a-4c7444521399",
+      "name": "Send a text message",
+      "webhookId": "46a3701e-0d52-4f33-ad46-be890b5816c7",
+      "credentials": {
+        "telegramApi": {
+          "id": "ympI6YPubZQgSYeB",
+          "name": "Telegram Мотор+"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get many events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many events": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Europe/Kyiv",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "daf0ef86-7004-4f5c-ab63-17f0b19b05a1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4f2547978e3c69aa4d656c12c9e1cf1d60e1c66fa6117752f4170f50b4de021a"
+  },
+  "nodeGroups": [],
+  "id": "IrX1sfjTd8Zqc1iA",
+  "tags": []
+}

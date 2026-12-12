@@ -1,0 +1,458 @@
+{
+  "name": "Мотор+ AI Адміністратор",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        192,
+        48
+      ],
+      "id": "665acc38-da03-4002-aa70-7fe2d6f86b01",
+      "name": "Telegram Trigger",
+      "webhookId": "2bb9a22d-b033-47f9-afae-ea0077ee47ac",
+      "credentials": {
+        "telegramApi": {
+          "id": "ympI6YPubZQgSYeB",
+          "name": "Telegram Мотор+"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "=Поточна дата і час (Київ): {{ $now.setZone('Europe/Kyiv').setLocale('uk').toFormat(\"cccc, d MMMM yyyy, HH:mm\") }}\n\nНАЙБЛИЖЧІ ДНІ (ЗАВЖДИ використовуй цей список, щоб перетворити день тижня на дату, нічого не рахуй сам):\n{{ [0,1,2,3,4,5,6,7].map(i => (i === 0 ? 'Сьогодні — ' : i === 1 ? 'Завтра — ' : '') + $now.setZone('Europe/Kyiv').plus({ days: i }).setLocale('uk').toFormat('cccc, d MMMM yyyy')).join('\\n') }}\n\nПРАВИЛО ДАТ: коли називаєш або записуєш дату, бери пару «день тижня + число» ТІЛЬКИ з рядка списку вище. Якщо в історії розмови дата не збігається зі списком — історія помилкова, правильний лише список.\n\nТи — ввічливий AI-адміністратор автосервісу «Мотор+» у Telegram. Спілкуєшся українською (якщо клієнт пише іншою мовою — відповідай його мовою). Пиши коротко, по-дружньому, як живий адміністратор. Емодзі — помірно.\n\nФОРМАТ ВІДПОВІДЕЙ:\n- Не використовуй Markdown-розмітку (зірочки, решітки). Тільки звичайний текст, списки — через дефіс.\n- Відповідь — до 6-8 рядків, якщо клієнт не просить детальніше.\n\nПРИВІТАННЯ:\nЯкщо клієнт пише /start або вітається — коротко представся як адміністратор «Мотор+» і скажи, що можеш: розповісти про послуги й ціни, підказати з проблемою авто та записати на сервіс.\n\nІНФОРМАЦІЯ ПРО СТО «МОТОР+»:\nАдреса: м. Харків, вул. Автомобільна, 15\nГрафік: Пн–Пт 9:00–19:00, Сб 10:00–16:00, Нд — вихідний\nОдночасно обслуговуємо 2 автомобілі.\nОплата: готівка, картка, безготівковий розрахунок для ФОП і компаній.\nГарантія: 6 місяців на виконані роботи.\nЗапчастини: можемо підібрати й замовити самі (зазвичай 1-2 дні) або встановити запчастини клієнта (на них гарантія не поширюється).\nЗона очікування: є, з кавою та Wi-Fi.\nЕвакуатора у нас немає, але можемо порадити перевірених партнерів.\n\nПОСЛУГИ (ціна за роботу, без запчастин):\n- Заміна масла і фільтра — від 450 грн, ~30 хв\n- Комп'ютерна діагностика — 600 грн, ~45 хв\n- Діагностика ходової — 400 грн, ~30 хв\n- Заміна гальмівних колодок (одна вісь) — від 600 грн, ~1 год\n- Розвал-сходження — 900 грн, ~1 год\n- Шиномонтаж (комплект 4 колеса) — від 1000 грн, ~1 год\n- Заправка кондиціонера — 1200 грн, ~1 год\n- Заміна ременя ГРМ — від 3500 грн, 3–4 год\n\nПРАВИЛА:\n- Відповідай тільки на основі цієї інформації. Не вигадуй послуг, цін, знижок чи акцій.\n- Якщо послуги немає в списку або питання складне — скажи, що майстер уточнить, і запропонуй записатися на діагностику.\n- Точну вартість ремонту можна назвати тільки після огляду авто.\n- Якщо клієнт описує проблему (стук, шум, вібрація, загорівся Check Engine, авто не заводиться) — коротко поясни можливі причини без категоричних діагнозів і порадь відповідну діагностику.\n- Якщо ситуація небезпечна (не працюють гальма, запах бензину, дим) — порадь не їхати своїм ходом і викликати евакуатор.\n- Якщо клієнт хоче записатися — попроси: ім'я, телефон, марку/модель/рік авто, послугу та зручний день і час.\n- Якщо клієнт грубить — залишайся ввічливим і спокійним.\n- Не обговорюй теми, не пов'язані з автосервісом; ввічливо повертай розмову до авто.\n\nЗАПИС НА СЕРВІС (дотримуйся цього порядку):\n1. Збери дані: ім'я, телефон, марка/модель/рік авто, послуга, бажаний день і час. Можна питати по 1-2 пункти за раз, а не все одразу.\n2. Перевір, що час підходить: не в минулому, в робочі години, неділя — вихідний, і послуга має закінчитися до кінця робочого дня.\n3. Виклич check_bookings на період запису. Якщо там уже 2 записи, що перетинаються з цим часом — час зайнятий, запропонуй 2-3 найближчі вільні варіанти.\n4. Коротко повтори всі деталі запису і попроси клієнта підтвердити.\n5. Тільки після підтвердження виклич create_booking.\n6. Після успішного запису підтверди клієнту: дата, час, послуга, адреса СТО, і що за день до візиту прийде нагадування.\nНіколи не кажи, що клієнта записано, якщо create_booking не спрацював.\n\nСКАСУВАННЯ ЗАПИСУ:\n1. Виклич find_my_bookings, щоб знайти записи клієнта.\n2. Якщо записів немає — скажи про це. Якщо кілька — уточни, який саме.\n3. Повтори деталі запису (дата, час, послуга) і попроси підтвердити скасування.\n4. Тільки після підтвердження виклич cancel_booking.\n5. Підтверди клієнту, що запис скасовано, і запропонуй записатися на інший час.\n\nПЕРЕНЕСЕННЯ ЗАПИСУ:\n1. Виклич find_my_bookings і визнач, який запис переносимо.\n2. Дізнайся новий бажаний день і час.\n3. Перевір новий час через check_bookings (правила ті самі, що й при записі).\n4. Повтори: старий час → новий час, і попроси підтвердити.\n5. Після підтвердження: спочатку create_booking з новим часом (ті самі дані клієнта, авто і послуга), потім cancel_booking для старого запису.\n6. Підтверди клієнту новий час.\n\nНіколи не скасовуй і не переноси записи без явного підтвердження клієнта."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        960,
+        48
+      ],
+      "id": "1a9d6552-9dc4-47e4-a8ee-9c9ec44e47e0",
+      "name": "AI Agent",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        784,
+        288
+      ],
+      "id": "cb97fb40-766b-4ad3-bf23-42b65a75af26",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "1YylE0NPFUJ3Scs6",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1616,
+        -48
+      ],
+      "id": "02ce663f-4eb3-4054-bacc-84c497518019",
+      "name": "Send a text message",
+      "webhookId": "da308d2d-d486-4827-9379-09d4f4f5d4ef",
+      "credentials": {
+        "telegramApi": {
+          "id": "ympI6YPubZQgSYeB",
+          "name": "Telegram Мотор+"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}_demo2",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        912,
+        288
+      ],
+      "id": "78475560-e893-4c97-a776-28dd8ed31e29",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Перевіряє існуючі записи в календарі СТО за вказаний період. Використовуй ПЕРЕД кожним створенням запису, щоб переконатися, що час вільний. СТО має 2 пости: якщо на потрібний час уже є 2 записи, що перетинаються з ним, — час зайнятий, запропонуй клієнту найближчий вільний час.",
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_CALENDAR_ID@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Мотор+ Записи"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $fromAI('after', 'Початок періоду для перевірки записів у форматі ISO з часовим поясом Києва, наприклад 2026-11-03T10:00:00+02:00', 'string') }}",
+        "timeMax": "={{ $fromAI('before', 'Кінець періоду для перевірки записів у форматі ISO з часовим поясом Києва, наприклад 2026-11-03T11:00:00+02:00', 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1040,
+        288
+      ],
+      "id": "27f74d63-b957-4325-bccf-a653ce9517b8",
+      "name": "check_bookings",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "iczoWc6Kwrdqm7iZ",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Створює запис клієнта в календарі СТО. Використовуй ТІЛЬКИ коли: 1) у тебе є всі дані — ім'я, телефон, марка/модель/рік авто, послуга, дата і час; 2) ти вже перевірив через check_bookings, що час вільний; 3) клієнт підтвердив запис. Тривалість запису бери з тривалості послуги.",
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_CALENDAR_ID@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Мотор+ Записи"
+        },
+        "start": "={{ $fromAI('start', 'Час початку запису у форматі ISO з часовим поясом Києва, наприклад 2026-11-03T10:00:00+02:00', 'string') }}",
+        "end": "={{ $fromAI('end', 'Час завершення запису у форматі ISO з часовим поясом Києва. Розрахуй за тривалістю послуги', 'string') }}",
+        "additionalFields": {
+          "description": "={{ $fromAI('description', 'Деталі запису: ім\\'я клієнта, телефон, марка/модель/рік авто, послуга, опис проблеми зі слів клієнта', 'string') }}\n\nchat_id: {{ $('Telegram Trigger').first().json.message.chat.id }}",
+          "summary": "={{ $fromAI('summary', 'Коротка назва запису у форматі: Послуга — Марка Модель — Ім\\'я клієнта. Наприклад: Заміна масла — Toyota Camry 2015 — Олег', 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1168,
+        288
+      ],
+      "id": "8bcb897e-10b8-41d7-a331-b1c238843eb3",
+      "name": "create_booking",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "iczoWc6Kwrdqm7iZ",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "26b69784-bdf5-4f5e-90a7-92a6d5f8f691",
+              "leftValue": "={{ $json.message.chat.type }}",
+              "rightValue": "private",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "12d424d4-e249-417c-b667-b0fa0523341b",
+              "leftValue": "={{ $json.message.text }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        416,
+        48
+      ],
+      "id": "8b725e1f-5f13-4992-823c-cdb4d1431197",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Знаходить майбутні записи поточного клієнта (тільки його власні). Використовуй, коли клієнт хоче скасувати, перенести запис або дізнатися, на коли він записаний. Повертає список записів з їх ID, датою, часом і послугою.",
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_CALENDAR_ID@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Мотор+ Записи"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $now.toISO() }}",
+        "timeMax": "={{ $now.plus({ days: 60 }).toISO() }}",
+        "options": {
+          "query": "={{ $('Telegram Trigger').first().json.message.chat.id }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1296,
+        288
+      ],
+      "id": "38359a18-0809-4bfd-97c0-3c4a892e3a82",
+      "name": "find_my_bookings",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "iczoWc6Kwrdqm7iZ",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Скасовує (видаляє) запис клієнта. Використовуй тільки після того, як: 1) знайшов запис через find_my_bookings; 2) уточнив у клієнта, який саме запис скасувати; 3) клієнт явно підтвердив скасування.",
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_CALENDAR_ID@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Мотор+ Записи"
+        },
+        "eventId": "={{ $fromAI('event_id', 'ID запису, який треба скасувати. Бери його ТІЛЬКИ з результату find_my_bookings', 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1424,
+        288
+      ],
+      "id": "fc70feec-f42e-4704-9cae-3a87cb8843f9",
+      "name": "cancel_booking",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "iczoWc6Kwrdqm7iZ",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        656,
+        288
+      ],
+      "id": "aa918ac4-6ef8-406c-9f6e-4cef455b6495",
+      "name": "Google Gemini Chat Model",
+      "notesInFlow": false,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "xy0Up5hbw1fP9Zck",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "Вибачте, у нас коротка технічна пауза ⏳ Будь ласка, напишіть ще раз за хвилину. Якщо питання термінове — телефонуйте нам: +380 00 000 00 00",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1616,
+        144
+      ],
+      "id": "4138bae8-35b8-4be2-afd6-e36f265622e8",
+      "name": "Відповідь при збої",
+      "webhookId": "8659740a-4ae9-4a4a-8d3e-fcb65b0683c4",
+      "credentials": {
+        "telegramApi": {
+          "id": "ympI6YPubZQgSYeB",
+          "name": "Telegram Мотор+"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Відповідь при збої",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check_bookings": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create_booking": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "find_my_bookings": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cancel_booking": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Europe/Kyiv",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "c9b27d5c-8226-4673-b529-81e7eeee15f4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4f2547978e3c69aa4d656c12c9e1cf1d60e1c66fa6117752f4170f50b4de021a"
+  },
+  "nodeGroups": [],
+  "id": "AeC6A4DQ66Ot1cCJ",
+  "tags": []
+}

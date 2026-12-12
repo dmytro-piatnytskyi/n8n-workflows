@@ -1,0 +1,274 @@
+{
+  "name": "Мотор+ Сповіщення та журнал",
+  "nodes": [
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=🆕 Новий запис на СТО!\n\n🚗 {{ $json.summary }}\n\n📅 {{ DateTime.fromISO($json.start.dateTime).setZone('Europe/Kyiv').setLocale('uk').toFormat('cccc, d MMMM, HH:mm') }} – {{ DateTime.fromISO($json.end.dateTime).setZone('Europe/Kyiv').toFormat('HH:mm') }} \n\n📝 {{ $json.description }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "1fb0151e-4959-42e2-9f46-6751666b836f",
+      "name": "Send a text message",
+      "webhookId": "6e1a1e70-395b-431a-8c3a-5ebb41153289",
+      "credentials": {
+        "telegramApi": {
+          "id": "ympI6YPubZQgSYeB",
+          "name": "Telegram Мотор+"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Мотор+ Журнал записів",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Створено": "={{ DateTime.fromISO($('Сповіщення про новий запис').item.json.created).setZone('Europe/Kyiv').toFormat('dd.MM.yyyy HH:mm') }}",
+            "Початок візиту": "={{ DateTime.fromISO($('Сповіщення про новий запис').item.json.start.dateTime).setZone('Europe/Kyiv').toFormat('dd.MM.yyyy HH:mm') }}",
+            "Кінець візиту": "={{ DateTime.fromISO($('Сповіщення про новий запис').item.json.end.dateTime).setZone('Europe/Kyiv').toFormat('dd.MM.yyyy HH:mm') }}",
+            "Запис": "={{ $('Сповіщення про новий запис').item.json.summary }}",
+            "Деталі": "={{ $('Сповіщення про новий запис').item.json.description }}",
+            "ID події": "={{ $('Сповіщення про новий запис').item.json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Створено",
+              "displayName": "Створено",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Початок візиту",
+              "displayName": "Початок візиту",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Кінець візиту",
+              "displayName": "Кінець візиту",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Запис",
+              "displayName": "Запис",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Деталі",
+              "displayName": "Деталі",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ID події",
+              "displayName": "ID події",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        0
+      ],
+      "id": "fc7d9d19-a461-4c12-ba0f-dd9625c9501f",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ekk1MOe20qeo0Poj",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "calendarId": {
+          "__rl": true,
+          "value": "YOUR_CALENDAR_ID@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Мотор+ Записи"
+        },
+        "triggerOn": "eventCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1a75f642-bec8-44a5-a5c0-59501ecb216f",
+      "name": "Сповіщення про новий запис",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "iczoWc6Kwrdqm7iZ",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=❌ Запис скасовано\n\n🚗 {{ $json.summary || 'Назва невідома' }}\n📅 {{ $json.start && $json.start.dateTime ? DateTime.fromISO($json.start.dateTime).setZone('Europe/Kyiv').setLocale('uk').toFormat('cccc, d MMMM, HH:mm') : 'час невідомий' }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        272
+      ],
+      "id": "c3d32890-9a50-4397-9524-28fa4d731ad1",
+      "name": "Сповіщення про скасування1",
+      "webhookId": "0f28f38e-b1c4-473a-bd7f-aaa592a913d6",
+      "credentials": {
+        "telegramApi": {
+          "id": "ympI6YPubZQgSYeB",
+          "name": "Telegram Мотор+"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "calendarId": {
+          "__rl": true,
+          "value": "YOUR_CALENDAR_ID@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Мотор+ Записи"
+        },
+        "triggerOn": "eventCancelled",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        272
+      ],
+      "id": "43336f1b-6c4d-422b-918a-2a4209d0002a",
+      "name": "Тригер: скасування",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "iczoWc6Kwrdqm7iZ",
+          "name": "Google Calendar account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Send a text message": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Сповіщення про новий запис": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Тригер: скасування": {
+      "main": [
+        [
+          {
+            "node": "Сповіщення про скасування1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "44d279fa-b272-4d91-b136-1b9fa2091589",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4f2547978e3c69aa4d656c12c9e1cf1d60e1c66fa6117752f4170f50b4de021a"
+  },
+  "nodeGroups": [],
+  "id": "CPfvAldxLAdPbLy5",
+  "tags": []
+}

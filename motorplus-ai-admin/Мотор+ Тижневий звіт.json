@@ -1,0 +1,147 @@
+{
+  "name": "Мотор+ Тижневий звіт",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -208,
+        -32
+      ],
+      "id": "cd8c2762-1436-4a46-b3ce-9b725c32b1b9",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_CALENDAR_ID@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Мотор+ Записи"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $now.setZone('Europe/Kyiv').minus({ weeks: 1 }).startOf('week').toISO() }}",
+        "timeMax": "={{ $now.setZone('Europe/Kyiv').plus({ weeks: 1 }).startOf('week').toISO() }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        16,
+        -32
+      ],
+      "id": "7e0097e1-3da8-4c49-bf9c-6d79e8c6dbfb",
+      "name": "Get many events",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "iczoWc6Kwrdqm7iZ",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const tz = 'Europe/Kyiv';\nconst now = DateTime.now().setZone(tz);\nconst thisWeek = now.startOf('week');\nconst lastWeek = thisWeek.minus({ weeks: 1 });\n\nconst prices = [\n  ['масл', 450], ['комп', 600], ['ходов', 400], ['колод', 600],\n  ['розвал', 900], ['шиномонтаж', 1000], ['кондиц', 1200], ['грм', 3500],\n];\nconst priceOf = (s) => {\n  const l = s.toLowerCase();\n  const f = prices.find(([k]) => l.includes(k));\n  return f ? f[1] : 0;\n};\n\nconst events = $input.all()\n  .map(i => i.json)\n  .filter(e => e.start && e.start.dateTime)\n  .map(e => ({\n    service: (e.summary || 'Без назви').split(' — ')[0],\n    start: DateTime.fromISO(e.start.dateTime).setZone(tz).setLocale('uk'),\n  }))\n  .sort((a, b) => a.start - b.start);\n\nconst past = events.filter(e => e.start >= lastWeek && e.start < thisWeek);\nconst upcoming = events.filter(e => e.start >= thisWeek);\n\nconst countBy = (arr, fn) => {\n  const m = new Map();\n  for (const e of arr) m.set(fn(e), (m.get(fn(e)) || 0) + 1);\n  return [...m.entries()];\n};\n\nlet text = `📊 Тижневий звіт «Мотор+»\\n\\n`;\ntext += `⏮ Минулий тиждень (${lastWeek.toFormat('d.MM')} – ${thisWeek.minus({ days: 1 }).toFormat('d.MM')}):\\n`;\n\nif (past.length === 0) {\n  text += `Візитів не було.\\n`;\n} else {\n  const revenue = past.reduce((s, e) => s + priceOf(e.service), 0);\n  const services = countBy(past, e => e.service).sort((a, b) => b[1] - a[1]);\n  const days = countBy(past, e => e.start.toFormat('cccc')).sort((a, b) => b[1] - a[1]);\n  text += `🚗 Візитів: ${past.length}\\n`;\n  text += `💰 Орієнтовна виручка (робота): від ${revenue} грн\\n`;\n  text += `🔝 Популярні послуги:\\n`;\n  text += services.slice(0, 3).map(([s, n]) => `- ${s} — ${n}`).join('\\n') + '\\n';\n  text += `📅 Найзавантаженіший день: ${days[0][0]}\\n`;\n}\n\ntext += `\\n⏭ Цей тиждень:\\n`;\nif (upcoming.length === 0) {\n  text += `Записів поки немає.`;\n} else {\n  text += `🗓 Записів: ${upcoming.length}\\n`;\n  text += countBy(upcoming, e => e.start.toFormat('cccc, d MMMM'))\n    .map(([d, n]) => `- ${d} — ${n}`).join('\\n');\n}\n\nreturn [{ json: { text } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        -32
+      ],
+      "id": "c6994191-a519-4846-9ec5-75467101f114",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        464,
+        -32
+      ],
+      "id": "525de60c-0c1f-42b8-bf4b-006f81898e06",
+      "name": "Send a text message",
+      "webhookId": "af34f430-7553-43eb-9fa0-b6a590d03cdf",
+      "credentials": {
+        "telegramApi": {
+          "id": "ympI6YPubZQgSYeB",
+          "name": "Telegram Мотор+"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get many events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many events": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Europe/Kyiv",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "9f07ab0e-b09c-4892-a3d9-1a1de7f7fb8b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4f2547978e3c69aa4d656c12c9e1cf1d60e1c66fa6117752f4170f50b4de021a"
+  },
+  "nodeGroups": [],
+  "id": "tDixLWgNKf1jSjDf",
+  "tags": []
+}
