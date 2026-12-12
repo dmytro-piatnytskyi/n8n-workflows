@@ -1,0 +1,1865 @@
+{
+  "name": "Каркас - AI Email Hub",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "labelIds": [
+            "YOUR_GMAIL_LABEL_ID"
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -64,
+        -192
+      ],
+      "id": "a051064b-5a14-4ce6-912a-af31435bb99c",
+      "name": "Новий лист (Каркас)",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "FodRnJeC6FRf0DLu",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const m = item.json;\n  const fromObj = (m.from && m.from.value && m.from.value[0]) || {};\n  const text = (m.text || '').replace(/\\r/g, '').trim();\n  out.push({\n    json: {\n      message_id: m.id || '',\n      thread_id: m.threadId || '',\n      received_at: m.date || new Date().toISOString(),\n      from_email: (fromObj.address || '').toLowerCase(),\n      from_name: fromObj.name || '',\n      subject: (m.subject || '(без теми)').trim(),\n      body: text.slice(0, 4000)\n    }\n  });\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        -192
+      ],
+      "id": "65d80914-5253-4d92-a42b-8642a31f523c",
+      "name": "Підготувати лист"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6f59c715-261e-4ca4-a05d-81fe8c4c132b",
+              "leftValue": "={{ $json.from_email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "983c1c59-abf8-4eaa-ac7d-faacd6b2d6e1",
+              "leftValue": "={{ $json.body }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        384,
+        -192
+      ],
+      "id": "9d1c2427-1afe-4f22-93d3-03edee957489",
+      "name": "Лист валідний?"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Каркас Ремонт — пошта",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Листи",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "message_id",
+              "lookupValue": "={{ $json.message_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        608,
+        -192
+      ],
+      "id": "8f2f0022-e0a2-4436-be65-668f54b62bb8",
+      "name": "Шукати лист у журналі",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ekk1MOe20qeo0Poj",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "00e901ee-1711-4295-8fad-913f2a7a04b8",
+              "leftValue": "={{ $json.message_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        832,
+        -192
+      ],
+      "id": "659084f6-37bb-43d4-9a77-af1c05fe7ab4",
+      "name": "Лист новий?"
+    },
+    {
+      "parameters": {
+        "resource": "thread",
+        "operation": "get",
+        "threadId": "={{ $('Підготувати лист').item.json.thread_id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1056,
+        -192
+      ],
+      "id": "92cd8030-be99-4b80-a198-9c92337957d4",
+      "name": "Підтягнути переписку",
+      "webhookId": "fc4ce953-2fc9-4cd8-aa8e-ffdf5bf4316c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "FodRnJeC6FRf0DLu",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const mail = $('Підготувати лист').item.json;\nconst thread = $input.item.json;\nconst msgs = Array.isArray(thread.messages) ? thread.messages : [];\n\nconst previous = msgs\n  .filter(m => m.id !== mail.message_id)\n  .slice(-5)\n  .map(m => `Від: ${m.From || ''}\\nТема: ${m.Subject || ''}\\nТекст: ${m.snippet || ''}`)\n  .join('\\n---\\n');\n\nfunction redact(t) {\n  return (t || '')\n    .replace(/\\bUA\\d{27}\\b/gi, '[IBAN приховано]')\n      .replace(/\\b(?:\\d[\\s-]?){13,19}\\b/g, '[номер картки приховано]')\n    .replace(/\\+\\d[\\d\\s()-]{8,}\\d/g, '[телефон приховано]')\n    .replace(/\\b0\\d{2}[\\s-]?\\d{3}[\\s-]?\\d{2}[\\s-]?\\d{2}\\b/g, '[телефон приховано]')\n    .replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email приховано]');\n}\n\nreturn {\n  json: {\n    ...mail,\n    body_safe: redact(mail.body),\n    thread_context: redact(previous) || 'Це перший лист у переписці.',\n    thread_size: msgs.length\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        -192
+      ],
+      "id": "2e799f19-0046-4725-8c61-d41ab8395f78",
+      "name": "Контекст і захист даних"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Ти — AI-асистент пошти ремонтно-будівельної компанії «Каркас Ремонт» (Харків). Проаналізуй вхідний лист.\n\nКатегорії (category):\n- urgent — аварія чи проблема на об'єкті (протікання, пошкодження), скарга клієнта\n- new_lead — новий клієнт хоче ремонт, кошторис або замір\n- needs_reply — питання від існуючого клієнта чи партнера, на яке треба відповісти\n- invoice — рахунок, акт або оплата від постачальника чи субпідрядника\n- fyi — інформаційний лист, відповідь не потрібна (розсилки, сповіщення)\n- spam — реклама, шахрайство, неважливе\n\npriority: high, medium або low. Якщо в листі жорсткий дедлайн до 3 днів — high.\nconfidence: число від 0 до 1 — наскільки ти впевнений у категорії. Якщо лист двозначний — менше 0.7. Якщо лист посилається на розмову, домовленість чи питання, яких немає в тексті листа і в попередній переписці, і незрозуміло, про що йдеться — confidence не вище 0.5.\nsummary: 1–2 речення українською — суть листа.\nreason: коротко, чому саме ця категорія.\nneeds_draft: true, якщо на лист треба відповісти, інакше false.\nclient_name: ім'я з підпису листа або \"\".\ndeadline: дедлайн з листа текстом або \"\".\n\nЛист:\nВід: {{ $json.from_name }} <{{ $json.from_email }}>\nТема: {{ $json.subject }}\nТекст: {{ $json.body_safe }}\n\nПопередня переписка:\n{{ $json.thread_context }}",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1504,
+        -192
+      ],
+      "id": "88fc2a1e-44b4-4f70-9dea-7b0330d13b2c",
+      "name": "AI аналіз листа",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1520,
+        48
+      ],
+      "id": "4d1f511e-4afc-4830-bbe2-539432b96ade",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "xy0Up5hbw1fP9Zck",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"category\": \"new_lead\",\n  \"priority\": \"high\",\n  \"confidence\": 0.92,\n  \"summary\": \"Клієнтка хоче ремонт ванної 6 м², потрібен кошторис до п'ятниці і замір.\",\n  \"reason\": \"Новий запит на ремонт і кошторис від клієнта.\",\n  \"needs_draft\": true,\n  \"client_name\": \"Олена\",\n  \"deadline\": \"до п'ятниці\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1648,
+        48
+      ],
+      "id": "3211c3a7-f5a8-4ebb-b7ac-c6f37b8852d6",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const mail = $('Контекст і захист даних').item.json;\nconst ai = $input.item.json.output || {};\nconst allowed = ['urgent', 'new_lead', 'needs_reply', 'invoice', 'fyi', 'spam'];\nconst prios = ['high', 'medium', 'low'];\nconst problems = [];\n\nlet category = String(ai.category || '').toLowerCase().trim();\nlet confidence = Number(ai.confidence);\nif (isNaN(confidence)) confidence = 0;\nconfidence = Math.max(0, Math.min(1, confidence));\n\nif (!allowed.includes(category)) {\n  problems.push('невідома категорія: ' + category);\n  category = 'needs_reply';\n  confidence = 0;\n}\n\nlet priority = String(ai.priority || '').toLowerCase().trim();\nif (!prios.includes(priority)) {\n  problems.push('невідомий пріоритет');\n  priority = 'medium';\n}\n\nif (!ai.summary) problems.push('немає короткого змісту');\n\nreturn {\n  json: {\n    ...mail,\n    category,\n    priority,\n    confidence,\n    summary: ai.summary || '(AI не дав короткого змісту)',\n    reason: ai.reason || '',\n    needs_draft: ai.needs_draft === true || ai.needs_draft === 'true',\n    client_name: ai.client_name || '',\n    deadline: ai.deadline || '',\n    ai_problems: problems.join('; ')\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1856,
+        -192
+      ],
+      "id": "7b399a85-8cef-4533-9d9b-4d8638714690",
+      "name": "Перевірити відповідь AI"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "392a5d30-ff1b-45ac-bc21-7ddcda4a7f10",
+              "leftValue": "={{ $json.confidence }}",
+              "rightValue": 0.7,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2080,
+        -192
+      ],
+      "id": "e80cec1e-5964-4b3d-b435-83055e1acab0",
+      "name": "AI впевнений?"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "urgent",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "5883bd42-6a62-4bd3-988c-4b036e7858d8"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Терміново"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b246744c-db3d-4044-b952-3a968db4806a",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "=new_lead",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Новий клієнт"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "7a8a7e9b-4b9c-4135-8a03-e0a2950a14f5",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "needs_reply",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Потрібна відповідь"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "0de5d838-e323-4878-bda3-1e7c111ff289",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "invoice",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Рахунок"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "7fda17d2-07cc-4b4c-824c-7a24cd9d7557",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "fyi",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Інфо"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "a1e82df0-1fb5-465c-aca8-aee34530b14c",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "spam",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Спам"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        2304,
+        -448
+      ],
+      "id": "e0857568-56b0-447e-bc9e-480c925c15f5",
+      "name": "Диспетчер дій"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Ти — менеджер ремонтно-будівельної компанії «Каркас Ремонт» (Харків). Напиши чернетку відповіді на лист українською.\n\nПравила:\n- Ввічливо, коротко (до 120 слів), по суті листа.\n- Якщо ім'я відоме, звернись на ім'я: {{ $json.client_name }}.\n- Не вигадуй цін, термінів і фактів, яких немає в листі.\n- Новому клієнту запропонуй безкоштовний замір і попроси зручний день та адресу. Кошторис готуємо протягом 2 робочих днів після заміру.\n- Якщо в листі є дедлайн ({{ $json.deadline }}), покажи, що ми його врахували, але не обіцяй конкретну дату: напиши, що постараємося встигнути, якщо замір буде найближчими днями.\n- Ніколи не повторюй номери карток, телефонів чи рахунків.\n- Підпис: «З повагою, команда Каркас Ремонт».\n- Поверни тільки текст листа, без теми і без пояснень.\n\nТема листа: {{ $json.subject }}\nТекст листа: {{ $json.body_safe }}\n\nПопередня переписка:\n{{ $json.thread_context }}",
+        "needsFallback": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2528,
+        -496
+      ],
+      "id": "6f2b8675-0342-4079-9dca-baa1dd123b5a",
+      "name": "AI пише чернетку",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2544,
+        -288
+      ],
+      "id": "f820b9c5-3e72-4ea5-9016-69f9aed8e2b5",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "xy0Up5hbw1fP9Zck",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2672,
+        -288
+      ],
+      "id": "3178ccbe-a175-4c44-bfa3-d42eb7a5d6e0",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "1YylE0NPFUJ3Scs6",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=Re: {{ $('Перевірити відповідь AI').item.json.subject }}",
+        "message": "={{ $json.text }}",
+        "options": {
+          "threadId": "={{ $('Перевірити відповідь AI').item.json.thread_id }}",
+          "sendTo": "={{ $('Перевірити відповідь AI').item.json.from_email }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2880,
+        -496
+      ],
+      "id": "819fbcd7-5bc2-4777-9266-f0f4f60bdada",
+      "name": "Чернетка в Gmail",
+      "webhookId": "6c1c5662-55de-494f-b569-1459897dba2b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "FodRnJeC6FRf0DLu",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const m = $('Перевірити відповідь AI').item.json;\nreturn {\n  json: {\n    message_id: m.message_id,\n    thread_id: m.thread_id,\n    received_at: m.received_at,\n    from: m.from_name ? `${m.from_name} <${m.from_email}>` : m.from_email,\n    subject: m.subject,\n    category: m.category,\n    priority: m.priority,\n    confidence: m.confidence,\n    summary: m.summary,\n    action: 'Створено чернетку відповіді',\n    status: 'Чекає перевірки',\n    draft_id: $input.item.json.id || '',\n    updated_at: new Date().toISOString()\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3104,
+        -496
+      ],
+      "id": "e6943585-77ca-4b90-a15d-3da86871e5db",
+      "name": "Підсумок: чернетка"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Каркас Ремонт — пошта",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Листи",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "from",
+              "displayName": "from",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "confidence",
+              "displayName": "confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "draft_id",
+              "displayName": "draft_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3328,
+        -160
+      ],
+      "id": "ac9b4d54-063d-4390-8daf-c14e4f62e5c7",
+      "name": "Записати в журнал",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ekk1MOe20qeo0Poj",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=🚨 <b>ТЕРМІНОВИЙ ЛИСТ</b>\n\n<b>Від:</b> {{ $json.from_name }} ({{ $json.from_email }})\n<b>Тема:</b> {{ $json.subject }}\n<b>Пріоритет:</b> {{ $json.priority }}\n<b>Дедлайн:</b> {{ $json.deadline || 'не вказано' }}\n\n<b>Суть:</b> {{ $json.summary }}\n\nAI впевнений на {{ Math.round($json.confidence * 100) }}%. Чернетка відповіді вже в Gmail.",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2592,
+        -800
+      ],
+      "id": "95f9f496-ee3d-4ef1-a8cc-37ffb47c42f7",
+      "name": "Telegram: терміновий лист",
+      "webhookId": "dbef72e8-b158-4b4b-bc04-8f0b17ce85a0",
+      "credentials": {
+        "telegramApi": {
+          "id": "nYVANYmpnAGGaS7D",
+          "name": "Telegram Каркас"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "removeLabels",
+        "messageId": "={{ $json.message_id }}",
+        "labelIds": [
+          "INBOX"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2880,
+        -64
+      ],
+      "id": "4b976228-0451-44a4-97ff-deca95ccc105",
+      "name": "Архівувати лист",
+      "webhookId": "e63daae6-5bd3-46e9-99d2-214346bf72a6",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "FodRnJeC6FRf0DLu",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const m = $('Перевірити відповідь AI').item.json;\nreturn {\n  json: {\n    message_id: m.message_id,\n    thread_id: m.thread_id,\n    received_at: m.received_at,\n    from: m.from_name ? `${m.from_name} <${m.from_email}>` : m.from_email,\n    subject: m.subject,\n    category: m.category,\n    priority: m.priority,\n    confidence: m.confidence,\n    summary: m.summary,\n    action: m.category === 'spam' ? 'Спам: прибрано в архів' : 'Інфо: прибрано в архів',\n    status: 'Закрито',\n    draft_id: '',\n    updated_at: new Date().toISOString()\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3104,
+        -64
+      ],
+      "id": "66697e78-8138-48bc-bca4-9895a706e5ff",
+      "name": "Підсумок: архів"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const m = $input.item.json;\nreturn {\n  json: {\n    message_id: m.message_id,\n    thread_id: m.thread_id,\n    received_at: m.received_at,\n    from: m.from_name ? `${m.from_name} <${m.from_email}>` : m.from_email,\n    subject: m.subject,\n    category: m.category,\n    priority: m.priority,\n    confidence: m.confidence,\n    summary: m.summary,\n    action: 'Рахунок: додано до щоденного звіту',\n    status: 'Очікує оплати',\n    draft_id: '',\n    updated_at: new Date().toISOString()\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3104,
+        -256
+      ],
+      "id": "951eb8d9-2c1f-4da1-b3bc-b687d29358cf",
+      "name": "Підсумок: рахунок"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=🤔 <b>AI не впевнений — потрібне ваше рішення</b>\n\n<b>Від:</b> {{ $json.from_name }} ({{ $json.from_email }})\n<b>Тема:</b> {{ $json.subject }}\n<b>AI думає, що це:</b> {{ $json.category }} ({{ Math.round($json.confidence * 100) }}%)\n<b>Суть:</b> {{ $json.summary }}\n<b>Чому сумнів:</b> {{ $json.ai_problems || $json.reason }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🗄 В архів",
+                    "additionalFields": {
+                      "callback_data": "=archive:{{ $json.message_id }}"
+                    }
+                  },
+                  {
+                    "text": "👀 Розберуся сам",
+                    "additionalFields": {
+                      "callback_data": "=self:{{ $json.message_id }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2880,
+        128
+      ],
+      "id": "d9c5f9ac-9a08-4a0f-bdab-72a7845205dc",
+      "name": "Telegram: потрібна перевірка",
+      "webhookId": "2f12f15e-d954-4be5-b267-b91858453620",
+      "credentials": {
+        "telegramApi": {
+          "id": "nYVANYmpnAGGaS7D",
+          "name": "Telegram Каркас"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const m = $('Перевірити відповідь AI').item.json;\nreturn {\n  json: {\n    message_id: m.message_id,\n    thread_id: m.thread_id,\n    received_at: m.received_at,\n    from: m.from_name ? `${m.from_name} <${m.from_email}>` : m.from_email,\n    subject: m.subject,\n    category: m.category,\n    priority: m.priority,\n    confidence: m.confidence,\n    summary: m.summary,\n    action: 'Надіслано власнику на перевірку',\n    status: 'Чекає рішення власника',\n    draft_id: '',\n    updated_at: new Date().toISOString()\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3104,
+        128
+      ],
+      "id": "28e1c2ac-c9a1-4a65-a218-57a673bc0549",
+      "name": "Підсумок: перевірка"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -64,
+        112
+      ],
+      "id": "acfc26aa-0a32-404d-af06-863a59127136",
+      "name": "Натискання кнопки",
+      "webhookId": "70c14368-4eda-4ce5-9116-5ce093dae4d3",
+      "credentials": {
+        "telegramApi": {
+          "id": "nYVANYmpnAGGaS7D",
+          "name": "Telegram Каркас"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const q = item.json.callback_query || {};\n  if (String(q.from && q.from.id) !== 'YOUR_TELEGRAM_CHAT_ID') continue;\n  const [action, messageId] = String(q.data || '').split(':');\n  out.push({\n    json: {\n      callback_id: q.id,\n      chat_id: q.message && q.message.chat ? q.message.chat.id : '',\n      tg_message_id: q.message ? q.message.message_id : '',\n      action: action || '',\n      message_id: messageId || ''\n    }\n  });\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        144,
+        112
+      ],
+      "id": "891eed0d-0250-4ecf-95a8-2c46666572d6",
+      "name": "Розібрати натискання"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "archive",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "3e597f41-29d4-4609-9084-a85d8af081ca"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "В архів"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ffee16ee-11be-4fa8-b940-3084561a8e43",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "self",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Розберуся сам"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        368,
+        112
+      ],
+      "id": "179f155c-0aae-4168-b0e8-70d185bf34db",
+      "name": "Яка кнопка?"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const b = $input.item.json;\nreturn {\n  json: {\n    message_id: b.message_id,\n    action: 'Власник вирішив розібратися сам',\n    status: 'У роботі у власника',\n    updated_at: new Date().toISOString()\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        192
+      ],
+      "id": "b6fe171c-c6db-45f2-8d92-8c939dfdd5d8",
+      "name": "Статус: власник сам"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Каркас Ремонт — пошта",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Листи",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "message_id"
+          ],
+          "schema": [
+            {
+              "id": "message_id",
+              "displayName": "message_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "thread_id",
+              "displayName": "thread_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "from",
+              "displayName": "from",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "confidence",
+              "displayName": "confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "draft_id",
+              "displayName": "draft_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "updated_at",
+              "displayName": "updated_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1040,
+        112
+      ],
+      "id": "f012017a-6bad-4993-9e43-4b84c3e55243",
+      "name": "Оновити статус у журналі",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ekk1MOe20qeo0Poj",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "callback",
+        "queryId": "={{ $('Розібрати натискання').item.json.callback_id }}",
+        "additionalFields": {
+          "text": "={{ $('Розібрати натискання').item.json.action === 'archive' ? '🗄 Лист прибрано в архів' : '👀 Записав: розберетесь самі' }}"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1264,
+        112
+      ],
+      "id": "cbff2467-2430-4407-857f-6d6a1f805f6b",
+      "name": "Відповісти на кнопку",
+      "webhookId": "cd05133e-cd24-47cf-8be3-8a553389c307",
+      "credentials": {
+        "telegramApi": {
+          "id": "nYVANYmpnAGGaS7D",
+          "name": "Telegram Каркас"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "removeLabels",
+        "messageId": "={{ $json.message_id }}",
+        "labelIds": [
+          "INBOX"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        592,
+        16
+      ],
+      "id": "ed8cbd14-f732-4c9d-b30d-6925421c6b54",
+      "name": "Архівувати (кнопка)",
+      "webhookId": "d0bda1bf-7562-4e17-9c31-c7d5a370e4b8",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "FodRnJeC6FRf0DLu",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const b = $('Розібрати натискання').item.json;\nreturn {\n  json: {\n    message_id: b.message_id,\n    action: 'Власник прибрав лист в архів',\n    status: 'Закрито',\n    updated_at: new Date().toISOString()\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        16
+      ],
+      "id": "03be31e6-f6cc-4717-ae4d-777cc2e4b15a",
+      "name": "Статус: в архів"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 19
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -64,
+        352
+      ],
+      "id": "c2cabf88-3e41-424b-b445-112edd600e31",
+      "name": "Щодня о 19:00"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Каркас Ремонт — пошта",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Листи",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        160,
+        352
+      ],
+      "id": "6d48669c-3258-42b4-ba25-a347857ff705",
+      "name": "Читати журнал",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ekk1MOe20qeo0Poj",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r.message_id);\nconst now = Date.now();\nconst DAY = 24 * 60 * 60 * 1000;\nconst today = rows.filter(r => now - new Date(r.received_at).getTime() < DAY);\nconst count = c => today.filter(r => r.category === c).length;\nconst open = rows.filter(r => r.status !== 'Закрито');\nconst line = r => `- [${r.category}] ${r.subject}: ${r.summary} (статус: ${r.status})`;\n\nreturn [{\n  json: {\n    total_today: today.length,\n    urgent: count('urgent'),\n    new_lead: count('new_lead'),\n    needs_reply: count('needs_reply'),\n    invoice: count('invoice'),\n    fyi: count('fyi'),\n    spam: count('spam'),\n    open_count: open.length,\n    today_list: today.map(line).join('\\n') || 'Сьогодні листів не було.',\n    open_list: open.map(line).join('\\n') || 'Немає відкритих листів.'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        352
+      ],
+      "id": "36c399b2-734a-4ecd-896b-1507003d6e54",
+      "name": "Зведення за день"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        512,
+        560
+      ],
+      "id": "f4e3428c-824b-4881-bf97-a47f5c15eafe",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "xy0Up5hbw1fP9Zck",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        688,
+        560
+      ],
+      "id": "121418c9-fc7e-4237-8c3a-15bf5fd82d98",
+      "name": "OpenRouter Chat Model1",
+      "credentials": {
+        "openRouterApi": {
+          "id": "1YylE0NPFUJ3Scs6",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Ти — помічник власника ремонтної компанії «Каркас Ремонт». Напиши короткий вечірній звіт по пошті українською для Telegram.\n\nФормат: HTML для Telegram, можна тільки теги <b> та <i>. Без Markdown і без зірочок.\n1. Заголовок: 📊 <b>Звіт по пошті за день</b>\n2. Один рядок з цифрами за добу.\n3. 🔴 <b>Потребує уваги:</b> перелічи ВСІ листи зі списку «Відкриті листи», навіть якщо вони прийшли раніше за сьогодні. По одному короткому рядку кожен. Спочатку термінові, потім нові клієнти, потім рахунки.\n4. 💡 <b>Порада на завтра:</b> 1–2 речення.\nДо 150 слів. Не вигадуй листів, яких немає в даних.\n\nДані за добу:\nУсього листів: {{ $json.total_today }}\nТермінових: {{ $json.urgent }}, нових клієнтів: {{ $json.new_lead }}, потрібна відповідь: {{ $json.needs_reply }}, рахунків: {{ $json.invoice }}, інфо: {{ $json.fyi }}, спам: {{ $json.spam }}\n\nЛисти за добу:\n{{ $json.today_list }}\n\nВідкриті листи (ще не закриті):\n{{ $json.open_list }}",
+        "needsFallback": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        608,
+        352
+      ],
+      "id": "517532b8-66b6-4d24-abf6-695985c3c389",
+      "name": "AI пише звіт",
+      "retryOnFail": true,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        976,
+        352
+      ],
+      "id": "fef9061d-f184-4d0e-9ddb-a768e635aa9c",
+      "name": "Telegram: щоденний звіт",
+      "webhookId": "f9277793-e260-4f60-8b3c-4dc176912f7a",
+      "credentials": {
+        "telegramApi": {
+          "id": "nYVANYmpnAGGaS7D",
+          "name": "Telegram Каркас"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Новий лист (Каркас)": {
+      "main": [
+        [
+          {
+            "node": "Підготувати лист",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Підготувати лист": {
+      "main": [
+        [
+          {
+            "node": "Лист валідний?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Лист валідний?": {
+      "main": [
+        [
+          {
+            "node": "Шукати лист у журналі",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Шукати лист у журналі": {
+      "main": [
+        [
+          {
+            "node": "Лист новий?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Лист новий?": {
+      "main": [
+        [
+          {
+            "node": "Підтягнути переписку",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Підтягнути переписку": {
+      "main": [
+        [
+          {
+            "node": "Контекст і захист даних",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Контекст і захист даних": {
+      "main": [
+        [
+          {
+            "node": "AI аналіз листа",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI аналіз листа",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI аналіз листа",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI аналіз листа": {
+      "main": [
+        [
+          {
+            "node": "Перевірити відповідь AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Перевірити відповідь AI": {
+      "main": [
+        [
+          {
+            "node": "AI впевнений?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI впевнений?": {
+      "main": [
+        [
+          {
+            "node": "Диспетчер дій",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram: потрібна перевірка",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Диспетчер дій": {
+      "main": [
+        [
+          {
+            "node": "Telegram: терміновий лист",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "AI пише чернетку",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI пише чернетку",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI пише чернетку",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Підсумок: рахунок",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Архівувати лист",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Архівувати лист",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI пише чернетку",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI пише чернетку",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "AI пише чернетку": {
+      "main": [
+        [
+          {
+            "node": "Чернетка в Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Чернетка в Gmail": {
+      "main": [
+        [
+          {
+            "node": "Підсумок: чернетка",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Підсумок: чернетка": {
+      "main": [
+        [
+          {
+            "node": "Записати в журнал",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Архівувати лист": {
+      "main": [
+        [
+          {
+            "node": "Підсумок: архів",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Підсумок: архів": {
+      "main": [
+        [
+          {
+            "node": "Записати в журнал",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Підсумок: рахунок": {
+      "main": [
+        [
+          {
+            "node": "Записати в журнал",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram: потрібна перевірка": {
+      "main": [
+        [
+          {
+            "node": "Підсумок: перевірка",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Підсумок: перевірка": {
+      "main": [
+        [
+          {
+            "node": "Записати в журнал",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Натискання кнопки": {
+      "main": [
+        [
+          {
+            "node": "Розібрати натискання",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Розібрати натискання": {
+      "main": [
+        [
+          {
+            "node": "Яка кнопка?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Яка кнопка?": {
+      "main": [
+        [
+          {
+            "node": "Архівувати (кнопка)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Статус: власник сам",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Статус: власник сам": {
+      "main": [
+        [
+          {
+            "node": "Оновити статус у журналі",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Оновити статус у журналі": {
+      "main": [
+        [
+          {
+            "node": "Відповісти на кнопку",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Архівувати (кнопка)": {
+      "main": [
+        [
+          {
+            "node": "Статус: в архів",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Статус: в архів": {
+      "main": [
+        [
+          {
+            "node": "Оновити статус у журналі",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Щодня о 19:00": {
+      "main": [
+        [
+          {
+            "node": "Читати журнал",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Читати журнал": {
+      "main": [
+        [
+          {
+            "node": "Зведення за день",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Зведення за день": {
+      "main": [
+        [
+          {
+            "node": "AI пише звіт",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI пише звіт",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI пише звіт",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "AI пише звіт": {
+      "main": [
+        [
+          {
+            "node": "Telegram: щоденний звіт",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Europe/Kyiv",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "b68d3d01-2bd1-4081-affb-3ac23d3d1f24",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4f2547978e3c69aa4d656c12c9e1cf1d60e1c66fa6117752f4170f50b4de021a"
+  },
+  "nodeGroups": [],
+  "id": "kqV8zOkiQtTDbZGG",
+  "tags": []
+}
