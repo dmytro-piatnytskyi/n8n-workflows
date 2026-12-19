@@ -1,0 +1,231 @@
+{
+  "name": "Мотор+ Скасування з перевіркою",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "event_id"
+            },
+            {
+              "name": "chat_id"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -192,
+        -64
+      ],
+      "id": "2704d27a-e577-4f4f-a4d3-e2b437846f96",
+      "name": "Запит на скасування"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_CALENDAR_ID@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Мотор+ Записи"
+        },
+        "eventId": "={{ $json.event_id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        32,
+        -64
+      ],
+      "id": "16603b73-686f-4496-8d85-ed813ea4d239",
+      "name": "Знайти запис",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "iczoWc6Kwrdqm7iZ",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4af98337-59ef-4b24-8479-fa9aff356188",
+              "leftValue": "={{ ($json.description || '').split('chat_id:').pop().trim() }}",
+              "rightValue": "={{ String($('Запит на скасування').item.json.chat_id) }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        256,
+        -64
+      ],
+      "id": "9d67fbb5-d9a5-4f56-b823-27dda72d729e",
+      "name": "Це його запис?"
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_CALENDAR_ID@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Мотор+ Записи"
+        },
+        "eventId": "={{ $('Запит на скасування').item.json.event_id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        480,
+        -160
+      ],
+      "id": "03eacfc9-1cac-4044-9696-c33a56fa8649",
+      "name": "Скасувати запис",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "iczoWc6Kwrdqm7iZ",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8dbb314b-661d-40a4-8aa0-909833a24e84",
+              "name": "result",
+              "value": "Запис успішно скасовано.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        704,
+        -160
+      ],
+      "id": "7872db3b-0cdb-4672-ba84-f52e942b7766",
+      "name": "Відповідь: скасовано"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6f401c42-d18f-45b8-955c-6ad7c6595b16",
+              "name": "result",
+              "value": "Скасувати неможливо: цей запис належить іншому клієнту. Можна скасувати лише власні записи.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        480,
+        32
+      ],
+      "id": "ae5ba562-b979-4e50-90a1-76b9cf0a8941",
+      "name": "Відповідь: відмова"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Запит на скасування": {
+      "main": [
+        [
+          {
+            "node": "Знайти запис",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Знайти запис": {
+      "main": [
+        [
+          {
+            "node": "Це його запис?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Це його запис?": {
+      "main": [
+        [
+          {
+            "node": "Скасувати запис",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Відповідь: відмова",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Скасувати запис": {
+      "main": [
+        [
+          {
+            "node": "Відповідь: скасовано",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Europe/Kyiv",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "463bb460-224e-413e-a371-4ce3491e404b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4f2547978e3c69aa4d656c12c9e1cf1d60e1c66fa6117752f4170f50b4de021a"
+  },
+  "nodeGroups": [],
+  "id": "Smo1XSQxiY7M2K6n",
+  "tags": []
+}
