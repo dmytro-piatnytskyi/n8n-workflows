@@ -1,0 +1,145 @@
+{
+  "name": "Мотор+ Тижневий звіт з бази",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "dd8e9705-bfd4-4903-9623-278f055cfc19",
+      "name": "Щопонеділка 9:00"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "leads",
+        "returnAll": true,
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "created_at",
+              "condition": "gte",
+              "keyValue": "={{ $now.minus({ days: 7 }).toISO() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "c18a9bc4-1cba-46dd-8498-58e64b2d3efd",
+      "name": "Заявки за 7 днів",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "MYzadd72yvT8ctXT",
+          "name": "Supabase n8n-practice"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const leads = $input.all().filter(item => item.json.id);\nconst count = (score) => leads.filter(item => item.json.score === score).length;\n\nconst hot = count('hot');\nconst warm = count('warm');\nconst cold = count('cold');\n\nconst text = `📊 Звіт Мотор+ за 7 днів\n\nУсього заявок: ${leads.length}\n🔥 Гарячі: ${hot}\n🌤 Теплі: ${warm}\n❄️ Холодні: ${cold}`;\n\nreturn [{ json: { text, total: leads.length, hot, warm, cold } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "edfa2e43-0941-4e2f-a1c0-09983c63a7a8",
+      "name": "Порахувати заявки"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "553dbb65-e63d-4fd5-b190-48f32fad3591",
+      "name": "Надіслати звіт",
+      "webhookId": "e76fdbf8-f329-4718-b2ce-4d7d22efdb22",
+      "credentials": {
+        "telegramApi": {
+          "id": "ympI6YPubZQgSYeB",
+          "name": "Telegram Мотор+"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Щопонеділка 9:00": {
+      "main": [
+        [
+          {
+            "node": "Заявки за 7 днів",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Заявки за 7 днів": {
+      "main": [
+        [
+          {
+            "node": "Порахувати заявки",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Порахувати заявки": {
+      "main": [
+        [
+          {
+            "node": "Надіслати звіт",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b7baa160-ee3d-44b6-af69-5682fcb68864",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4f2547978e3c69aa4d656c12c9e1cf1d60e1c66fa6117752f4170f50b4de021a"
+  },
+  "nodeGroups": [],
+  "id": "93P6lxovZNtjZqXn",
+  "tags": []
+}
